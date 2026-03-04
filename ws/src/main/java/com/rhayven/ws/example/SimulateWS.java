@@ -1,4 +1,4 @@
-package com.rhayven.ws.example;
+/* package com.rhayven.ws.example;
 
 import java.util.Scanner;
 
@@ -35,3 +35,4 @@ public class SimulateWS implements CommandLineRunner{
     }
     
 }
+*/
