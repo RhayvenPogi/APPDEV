@@ -6,7 +6,7 @@ import "./Chat.css";
 const API = "http://localhost:8080";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helpers (shared internally)
+// Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 function getAvatarColor(name = "") {
     const colors = ["#16a34a", "#0d9488", "#2563eb", "#7c3aed", "#db2777", "#ea580c", "#ca8a04"];
@@ -22,12 +22,12 @@ function getInitials(name = "") {
 function SunIcon() {
     return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
-            <circle cx="12" cy="12" r="5"/>
-            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
         </svg>
     );
 }
@@ -35,8 +35,8 @@ function SunIcon() {
 function MoonIcon() {
     return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
     );
 }
@@ -44,22 +44,18 @@ function MoonIcon() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Chat component
 // Props:
-//   auth      = { token, username, displayName }
-//   onLogout  = () => void
+//   auth     = { token, username, displayName }
+//   onLogout = () => void
 // ─────────────────────────────────────────────────────────────────────────────
 export default function Chat({ auth, onLogout }) {
     const { token, username, displayName } = auth;
 
-    const [connected, setConnected]           = useState(false);
-    const [publicMessages, setPublicMessages] = useState([]);
-    const [dmConversations, setDmConversations] = useState({}); // { otherUsername: Message[] }
-    const [activeChat, setActiveChat]         = useState("public"); // "public" | username string
-    const [input, setInput]                   = useState("");
-    const [mediaFile, setMediaFile]           = useState(null);
-    const [fileKey, setFileKey]               = useState(0);
-    const [dark, setDark]                     = useState(false);
-    const [users, setUsers]                   = useState([]);   // all registered users
-    const [dmUnread, setDmUnread]             = useState({});   // { username: count }
+    const [connected, setConnected] = useState(false);
+    const [messages, setMessages] = useState([]);
+    const [input, setInput] = useState("");
+    const [mediaFile, setMediaFile] = useState(null);
+    const [fileKey, setFileKey] = useState(0);
+    const [dark, setDark] = useState(false);
 
     const clientRef = useRef(null);
     const bottomRef = useRef(null);
@@ -67,55 +63,23 @@ export default function Chat({ auth, onLogout }) {
     // Auto-scroll on new messages
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [publicMessages, dmConversations, activeChat]);
-
-    // Load registered users for the DM sidebar list
-    useEffect(() => {
-        fetch(API + "/auth/users", {
-            headers: { Authorization: `Bearer ${token}` },
-        })
-            .then(r => r.json())
-            .then(setUsers)
-            .catch(() => {});
-    }, [token]);
+    }, [messages]);
 
     // Connect WebSocket with JWT in STOMP CONNECT headers
     useEffect(() => {
         const client = new Client({
             webSocketFactory: () => new SockJS(API + "/ws"),
             connectHeaders: {
-                Authorization: `Bearer ${token}`, // validated by JwtChannelInterceptor
+                Authorization: `Bearer ${token}`,
             },
             onConnect: () => {
                 setConnected(true);
 
-                // Public channel — everyone receives these
                 client.subscribe("/topic/channel1", frame => {
                     const msg = JSON.parse(frame.body);
-                    setPublicMessages(prev => [...prev, msg]);
+                    setMessages(prev => [...prev, msg]);
                 });
 
-                // Private queue — only this user receives messages addressed to them
-                client.subscribe("/user/queue/messages", frame => {
-                    const msg = JSON.parse(frame.body);
-                    // other party is whoever is NOT the current user
-                    const other = msg.sender === username ? msg.recipient : msg.sender;
-
-                    setDmConversations(prev => ({
-                        ...prev,
-                        [other]: [...(prev[other] || []), msg],
-                    }));
-
-                    // Bump unread count if this conversation isn't currently open
-                    setActiveChat(current => {
-                        if (current !== other) {
-                            setDmUnread(u => ({ ...u, [other]: (u[other] || 0) + 1 }));
-                        }
-                        return current;
-                    });
-                });
-
-                // Announce presence to public channel
                 client.publish({
                     destination: "/app/chat",
                     body: JSON.stringify({ content: "joined the chat", type: "JOIN" }),
@@ -134,16 +98,13 @@ export default function Chat({ auth, onLogout }) {
     }, [token, username]);
 
     // ── Send ─────────────────────────────────────────────────────────────────
-    const send = async () => {
+    const send = () => {
         if (!clientRef.current?.connected) return;
-
-        const destination = activeChat === "public" ? "/app/chat" : "/app/private";
-        const extra = activeChat === "public" ? {} : { recipient: activeChat };
 
         if (input.trim()) {
             clientRef.current.publish({
-                destination,
-                body: JSON.stringify({ content: input, type: "CHAT", ...extra }),
+                destination: "/app/chat",
+                body: JSON.stringify({ content: input, type: "CHAT" }),
             });
             setInput("");
         }
@@ -156,11 +117,10 @@ export default function Chat({ auth, onLogout }) {
             const reader = new FileReader();
             reader.onload = () => {
                 clientRef.current.publish({
-                    destination,
+                    destination: "/app/chat",
                     body: JSON.stringify({
                         content: reader.result,
                         type: isVideo ? "VIDEO" : "IMAGE",
-                        ...extra,
                     }),
                 });
             };
@@ -168,21 +128,7 @@ export default function Chat({ auth, onLogout }) {
         }
     };
 
-    // ── Open a DM conversation ────────────────────────────────────────────────
-    const openDm = (otherUsername) => {
-        setActiveChat(otherUsername);
-        setDmUnread(u => ({ ...u, [otherUsername]: 0 }));
-        if (!dmConversations[otherUsername]) {
-            setDmConversations(prev => ({ ...prev, [otherUsername]: [] }));
-        }
-    };
-
-    // ── Decide which messages to render ──────────────────────────────────────
-    const visibleMessages = activeChat === "public"
-        ? publicMessages
-        : (dmConversations[activeChat] || []);
-
-    const lastPublic = publicMessages.filter(m => m.type !== "JOIN").at(-1);
+    const lastMsg = messages.filter(m => m.type !== "JOIN").at(-1);
 
     // ─────────────────────────────────────────────────────────────────────────
     return (
@@ -194,8 +140,27 @@ export default function Chat({ auth, onLogout }) {
                     <div className="sidebar-top">
                         <div className="sidebar-brand">
                             <div className="brand-icon sm">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
-                                    <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.921 1.408 5.53 3.618 7.26V22l3.305-1.815A10.8 10.8 0 0012 20.486c5.523 0 10-4.144 10-9.243S17.523 2 12 2z"/>
+                                <svg
+                                    width="24"
+                                    height="24"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M9 14C9.55228 14 10 13.5523 10 13C10 12.4477 9.55228 12 9 12C8.44771 12 8 12.4477 8 13C8 13.5523 8.44771 14 9 14Z"
+                                        fill="#ffffff"
+                                    />
+                                    <path
+                                        d="M16 13C16 13.5523 15.5523 14 15 14C14.4477 14 14 13.5523 14 13C14 12.4477 14.4477 12 15 12C15.5523 12 16 12.4477 16 13Z"
+                                        fill="#ffffff"
+                                    />
+                                    <path
+                                        fill-rule="evenodd"
+                                        clip-rule="evenodd"
+                                        d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 20C16.4183 20 20 16.4183 20 12C20 11.1637 19.8717 10.3574 19.6337 9.59973C18.7991 9.82556 17.9212 9.94604 17.0152 9.94604C13.2921 9.94604 10.0442 7.91139 8.32277 4.89334C5.75469 6.22486 4 8.90751 4 12C4 16.4183 7.58172 20 12 20Z"
+                                        fill="rgb(255, 255, 255)"
+                                    />
                                 </svg>
                             </div>
                             <span className="brand-name">PogiChat</span>
@@ -215,10 +180,10 @@ export default function Chat({ auth, onLogout }) {
                         </div>
                         <button className="logout-btn" onClick={onLogout} title="Sign out">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                                <polyline points="16 17 21 12 16 7"/>
-                                <line x1="21" y1="12" x2="9" y2="12"/>
+                                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                <polyline points="16 17 21 12 16 7" />
+                                <line x1="21" y1="12" x2="9" y2="12" />
                             </svg>
                         </button>
                     </div>
@@ -227,65 +192,28 @@ export default function Chat({ auth, onLogout }) {
                     <div className="sidebar-section-label">Chats</div>
 
                     {/* Public room */}
-                    <div
-                        className={`room-item ${activeChat === "public" ? "active" : ""}`}
-                        onClick={() => setActiveChat("public")}
-                    >
+                    <div className="room-item active">
                         <div className="room-icon">
                             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                                <circle cx="9" cy="7" r="4"/>
-                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
                             </svg>
                         </div>
                         <div className="room-info">
                             <span className="room-name">Public Room</span>
                             <span className="room-last">
-                                {lastPublic
-                                    ? `${lastPublic.sender}: ${
-                                        lastPublic.type === "IMAGE" ? "📷 Image" :
-                                        lastPublic.type === "VIDEO" ? "🎥 Video" :
-                                        lastPublic.content.slice(0, 22)}`
+                                {lastMsg
+                                    ? `${lastMsg.sender}: ${lastMsg.type === "IMAGE" ? "📷 Image" :
+                                        lastMsg.type === "VIDEO" ? "🎥 Video" :
+                                            lastMsg.content.slice(0, 22)}`
                                     : "No messages yet"}
                             </span>
                         </div>
                         <div className={`status-dot ${connected ? "online" : "offline"}`} />
                     </div>
-
-                    {/* Direct messages */}
-                    <div className="sidebar-divider" />
-                    <div className="sidebar-section-label">Direct messages</div>
-
-                    {users.filter(u => u.username !== username).map(u => {
-                        const lastDm = (dmConversations[u.username] || []).at(-1);
-                        const unread = dmUnread[u.username] || 0;
-                        return (
-                            <div
-                                key={u.username}
-                                className={`room-item ${activeChat === u.username ? "active" : ""}`}
-                                onClick={() => openDm(u.username)}
-                            >
-                                <div className="avatar sm" style={{ background: getAvatarColor(u.username), flexShrink: 0 }}>
-                                    {getInitials(u.displayName)}
-                                </div>
-                                <div className="room-info">
-                                    <span className="room-name">{u.displayName}</span>
-                                    <span className="room-last">
-                                        {lastDm
-                                            ? lastDm.type === "IMAGE" ? "📷 Image"
-                                            : lastDm.type === "VIDEO" ? "🎥 Video"
-                                            : lastDm.content.slice(0, 22)
-                                            : "Start a conversation"}
-                                    </span>
-                                </div>
-                                {unread > 0 && (
-                                    <span className="unread-badge">{unread}</span>
-                                )}
-                            </div>
-                        );
-                    })}
 
                     <div className="sidebar-footer">
                         <div className={`conn-badge ${connected ? "conn-online" : "conn-offline"}`}>
@@ -301,31 +229,16 @@ export default function Chat({ auth, onLogout }) {
                     {/* Header */}
                     <div className="chat-header">
                         <div className="chat-header-left">
-                            {activeChat === "public" ? (
-                                <>
-                                    <div className="room-avatar">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white"
-                                             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                                            <circle cx="9" cy="7" r="4"/>
-                                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                                            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                                        </svg>
-                                    </div>
-                                    <div className="chat-header-title">Public Room</div>
-                                </>
-                            ) : (
-                                <>
-                                    <div className="avatar sm" style={{ background: getAvatarColor(activeChat) }}>
-                                        {getInitials(users.find(u => u.username === activeChat)?.displayName || activeChat)}
-                                    </div>
-                                    <div>
-                                        <div className="chat-header-title">
-                                            {users.find(u => u.username === activeChat)?.displayName || activeChat}
-                                        </div>
-                                    </div>
-                                </>
-                            )}
+                            <div className="room-avatar">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white"
+                                    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </div>
+                            <div className="chat-header-title">Public Room</div>
                         </div>
                         <div className="header-actions">
                             <div className={`header-status-pill ${connected ? "pill-online" : "pill-offline"}`}>
@@ -337,23 +250,19 @@ export default function Chat({ auth, onLogout }) {
 
                     {/* Messages */}
                     <div className="messages-area">
-                        {visibleMessages.length === 0 && (
+                        {messages.length === 0 && (
                             <div className="empty-state">
                                 <div className="empty-icon">
                                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                         strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                        strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                                     </svg>
                                 </div>
-                                <p>
-                                    {activeChat === "public"
-                                        ? "No messages yet. Say hello!"
-                                        : `Start a conversation with ${activeChat}`}
-                                </p>
+                                <p>No messages yet. Say hello!</p>
                             </div>
                         )}
 
-                        {visibleMessages.map((m, i) => {
+                        {messages.map((m, i) => {
                             if (m.type === "JOIN") {
                                 return (
                                     <div key={i} className="system-notice">
@@ -363,10 +272,10 @@ export default function Chat({ auth, onLogout }) {
                             }
 
                             const isMe = m.sender === username;
-                            const prev = visibleMessages[i - 1];
-                            const next = visibleMessages[i + 1];
+                            const prev = messages[i - 1];
+                            const next = messages[i + 1];
                             const isFirst = !prev || prev.sender !== m.sender || prev.type === "JOIN";
-                            const isLast  = !next || next.sender !== m.sender || next.type === "JOIN";
+                            const isLast = !next || next.sender !== m.sender || next.type === "JOIN";
 
                             return (
                                 <div key={i} className={`msg-row ${isMe ? "row-me" : "row-them"} ${isLast ? "last-in-group" : ""}`}>
@@ -374,7 +283,7 @@ export default function Chat({ auth, onLogout }) {
                                         <div className="msg-avatar-slot">
                                             {isLast ? (
                                                 <div className="avatar sm" style={{ background: getAvatarColor(m.sender) }}>
-                                                    {getInitials(users.find(u => u.username === m.sender)?.displayName || m.sender)}
+                                                    {getInitials(m.sender)}
                                                 </div>
                                             ) : (
                                                 <div className="avatar-spacer" />
@@ -384,16 +293,13 @@ export default function Chat({ auth, onLogout }) {
 
                                     <div className="bubble-stack">
                                         {!isMe && isFirst && (
-                                            <span className="bubble-sender-name">
-                                                {users.find(u => u.username === m.sender)?.displayName || m.sender}
-                                            </span>
+                                            <span className="bubble-sender-name">{m.sender}</span>
                                         )}
-                                        <div className={`bubble ${isMe ? "bubble-me" : "bubble-them"} ${
-                                            isFirst && isLast  ? "bubble-solo" :
-                                            isFirst            ? (isMe ? "bubble-me-top"    : "bubble-them-top") :
-                                            isLast             ? (isMe ? "bubble-me-bottom" : "bubble-them-bottom") :
-                                            "bubble-mid"
-                                        }`}>
+                                        <div className={`bubble ${isMe ? "bubble-me" : "bubble-them"} ${isFirst && isLast ? "bubble-solo" :
+                                                isFirst ? (isMe ? "bubble-me-top" : "bubble-them-top") :
+                                                    isLast ? (isMe ? "bubble-me-bottom" : "bubble-them-bottom") :
+                                                        "bubble-mid"
+                                            }`}>
                                             {m.type === "IMAGE" ? (
                                                 <img src={m.content} alt="sent" className="bubble-img" />
                                             ) : m.type === "VIDEO" ? (
@@ -414,13 +320,13 @@ export default function Chat({ auth, onLogout }) {
                         <div className="preview-strip">
                             {mediaFile.type.startsWith("video/") ? (
                                 <video src={URL.createObjectURL(mediaFile)} className="preview-img"
-                                       style={{ maxHeight: "60px" }} muted />
+                                    style={{ maxHeight: "60px" }} muted />
                             ) : (
                                 <img src={URL.createObjectURL(mediaFile)} alt="preview" className="preview-img" />
                             )}
                             <span className="preview-filename">{mediaFile.name}</span>
                             <button className="preview-remove"
-                                    onClick={() => { setMediaFile(null); setFileKey(k => k + 1); }}>✕</button>
+                                onClick={() => { setMediaFile(null); setFileKey(k => k + 1); }}>✕</button>
                         </div>
                     )}
 
@@ -435,10 +341,10 @@ export default function Chat({ auth, onLogout }) {
                                 onChange={e => setMediaFile(e.target.files[0])}
                             />
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <rect x="3" y="3" width="18" height="18" rx="2"/>
-                                <circle cx="8.5" cy="8.5" r="1.5"/>
-                                <polyline points="21 15 16 10 5 21"/>
+                                strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" />
+                                <circle cx="8.5" cy="8.5" r="1.5" />
+                                <polyline points="21 15 16 10 5 21" />
                             </svg>
                         </label>
 
@@ -447,7 +353,7 @@ export default function Chat({ auth, onLogout }) {
                             value={input}
                             onChange={e => setInput(e.target.value)}
                             onKeyDown={e => e.key === "Enter" && send()}
-                            placeholder={activeChat === "public" ? "Message everyone…" : `Message @${activeChat}…`}
+                            placeholder="Message everyone…"
                         />
 
                         <button
@@ -456,9 +362,9 @@ export default function Chat({ auth, onLogout }) {
                             disabled={!input.trim() && !mediaFile}
                         >
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                 strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                <line x1="22" y1="2" x2="11" y2="13"/>
-                                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                                strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13" />
+                                <polygon points="22 2 15 22 11 13 2 9 22 2" />
                             </svg>
                         </button>
                     </div>

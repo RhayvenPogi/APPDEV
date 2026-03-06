@@ -4,13 +4,13 @@ import "./Chat.css";
 const API = "http://localhost:8080";
 
 export default function Auth({ onAuth }) {
-    const [mode, setMode]               = useState("login"); // "login" | "register"
-    const [username, setUsername]       = useState("");
-    const [password, setPassword]       = useState("");
+    const [mode, setMode] = useState("login"); // "login" | "register"
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
     const [displayName, setDisplayName] = useState("");
-    const [error, setError]             = useState("");
-    const [loading, setLoading]         = useState(false);
-    const [dark, setDark]               = useState(false);
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [dark, setDark] = useState(false);
 
     const submit = async () => {
         if (!username.trim() || !password.trim()) return;
@@ -58,8 +58,27 @@ export default function Auth({ onAuth }) {
                     <div className="join-card-top">
                         <div className="join-brand">
                             <div className="brand-icon">
-                                <svg width="22" height="22" viewBox="0 0 24 24" fill="white">
-                                    <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.921 1.408 5.53 3.618 7.26V22l3.305-1.815A10.8 10.8 0 0012 20.486c5.523 0 10-4.144 10-9.243S17.523 2 12 2z"/>
+                                <svg
+                                    width="24"
+                                    height="24"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                >
+                                    <path
+                                        d="M9 14C9.55228 14 10 13.5523 10 13C10 12.4477 9.55228 12 9 12C8.44771 12 8 12.4477 8 13C8 13.5523 8.44771 14 9 14Z"
+                                        fill="#ffffff"
+                                    />
+                                    <path
+                                        d="M16 13C16 13.5523 15.5523 14 15 14C14.4477 14 14 13.5523 14 13C14 12.4477 14.4477 12 15 12C15.5523 12 16 12.4477 16 13Z"
+                                        fill="#ffffff"
+                                    />
+                                    <path
+                                        fill-rule="evenodd"
+                                        clip-rule="evenodd"
+                                        d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22ZM12 20C16.4183 20 20 16.4183 20 12C20 11.1637 19.8717 10.3574 19.6337 9.59973C18.7991 9.82556 17.9212 9.94604 17.0152 9.94604C13.2921 9.94604 10.0442 7.91139 8.32277 4.89334C5.75469 6.22486 4 8.90751 4 12C4 16.4183 7.58172 20 12 20Z"
+                                        fill="rgb(255, 255, 255)"
+                                    />
                                 </svg>
                             </div>
                             <span className="brand-name">PogiChat</span>
@@ -86,7 +105,7 @@ export default function Auth({ onAuth }) {
                         value={username}
                         onChange={e => setUsername(e.target.value)}
                         onKeyDown={e => e.key === "Enter" && submit()}
-                        placeholder="e.g. alice"
+                        placeholder="e.g. PedroPogi77"
                         autoFocus
                         autoComplete="username"
                     />
@@ -142,12 +161,12 @@ export default function Auth({ onAuth }) {
 function SunIcon() {
     return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
-            <circle cx="12" cy="12" r="5"/>
-            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" /><line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" /><line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" /><line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" /><line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
         </svg>
     );
 }
@@ -155,8 +174,8 @@ function SunIcon() {
 function MoonIcon() {
     return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}>
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
     );
 }

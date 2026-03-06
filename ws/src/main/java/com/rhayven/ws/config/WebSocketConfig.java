@@ -20,9 +20,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        registry.enableSimpleBroker("/topic", "/queue"); // /queue for private messages
+        registry.enableSimpleBroker("/topic"); // only /topic needed, no /queue
         registry.setApplicationDestinationPrefixes("/app");
-        registry.setUserDestinationPrefix("/user");      // enables @SendToUser routing
     }
 
     @Override

@@ -956,6 +956,7 @@ body {
     transition: opacity 0.15s;
     display: flex;
     align-items: center;
+    color: var(--icon-btn-color); 
 }
 .logout-btn:hover { opacity: 1; }
 

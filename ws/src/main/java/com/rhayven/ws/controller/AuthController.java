@@ -31,7 +31,7 @@ public class AuthController {
         this.passwordEncoder       = passwordEncoder;
     }
 
-    // ── Register ────────────────────────────────────────────────────────────
+    // ── Register ─────────────────────────────────────────────────────────────
     @PostMapping("/register")
     public ResponseEntity<Map<String, String>> register(@RequestBody RegisterRequest req) {
         if (userRepository.existsByUsername(req.getUsername())) {
@@ -54,7 +54,7 @@ public class AuthController {
         ));
     }
 
-    // ── Login ────────────────────────────────────────────────────────────────
+    // ── Login ─────────────────────────────────────────────────────────────────
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(@RequestBody LoginRequest req) {
         try {
@@ -76,20 +76,7 @@ public class AuthController {
         ));
     }
 
-    // ── Users list (for DM recipient picker) ────────────────────────────────
-    @GetMapping("/users")
-    public ResponseEntity<?> getUsers() {
-        return ResponseEntity.ok(
-            userRepository.findAll().stream()
-                .map(u -> Map.of(
-                    "username",    u.getUsername(),
-                    "displayName", u.getDisplayName()
-                ))
-                .toList()
-        );
-    }
-
-    // ── Inner request DTOs ───────────────────────────────────────────────────
+    // ── Inner request DTOs ────────────────────────────────────────────────────
     public static class LoginRequest {
         private String username;
         private String password;
@@ -105,4 +92,4 @@ public class AuthController {
         public String getPassword()    { return password; }
         public String getDisplayName() { return displayName; }
     }
-}   
+}
